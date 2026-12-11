@@ -1,2 +1,2 @@
 // Supabase browser-safe settings only. Never paste service_role here.
-window.SCHOOL_CONFIG={SUPABASE_URL:"PASTE_SUPABASE_PROJECT_URL",SUPABASE_ANON_KEY:"PASTE_SUPABASE_ANON_OR_PUBLISHABLE_KEY"};
+window.SCHOOL_CONFIG={SUPABASE_URL:"https://oiucttxrrfogriprziqb.supabase.co",SUPABASE_ANON_KEY:"sb_publishable_LLTWHtqb0dwU0Ie655kTaw_EXE3_uJu"};
