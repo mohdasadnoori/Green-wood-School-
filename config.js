@@ -1,10 +1,2 @@
-
-window.SUPABASE_CONFIG = {
-  url: "https://oiucttxrrfogriprziqb.supabase.co",
-  anonKey: "sb_publishable_LLTWHtqb0dwU0Ie655kTaw_EXE3_uJu"
-};
-
-window.supabaseClient = window.supabase.createClient(
-  window.SUPABASE_CONFIG.url,
-  window.SUPABASE_CONFIG.anonKey
-);
+// Supabase browser-safe settings only. Never paste service_role here.
+window.SCHOOL_CONFIG={SUPABASE_URL:"PASTE_SUPABASE_PROJECT_URL",SUPABASE_ANON_KEY:"PASTE_SUPABASE_ANON_OR_PUBLISHABLE_KEY"};
