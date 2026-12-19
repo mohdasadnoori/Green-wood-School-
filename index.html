@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#16834A">
+  <title>Login — Green Wood School, Budaun</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/icon-192.png">
+  <link rel="stylesheet" href="/src/css/style.css">
+  <link rel="stylesheet" href="/src/css/components.css">
+  <link rel="stylesheet" href="/src/css/responsive.css">
+</head>
+<body>
+  <main class="auth-shell">
+    <section class="card auth-card stack-md" style="width:100%">
+      <div style="text-align:center">
+        <img class="brand-logo brand-logo--lg" src="/assets/school-logo.png" alt="Green Wood School logo">
+        <h1 class="brand-title" style="font-size:1.25rem;white-space:normal">GREEN WOOD SCHOOL</h1>
+        <p class="brand-sub">BUDAUN · Role-Based Portal</p>
+      </div>
+
+      <div id="auth-feedback" class="hidden"></div>
+
+      <div class="tabs" role="tablist">
+        <button id="tab-email" class="tab-btn active" type="button">Email Login</button>
+        <button id="tab-otp" class="tab-btn" type="button">Phone OTP</button>
+      </div>
+
+      <form id="email-login-form">
+        <div class="field">
+          <label for="login-email">Email Address</label>
+          <input id="login-email" class="input" type="email" autocomplete="email" required placeholder="name@greenwood.edu">
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input id="login-password" class="input" type="password" autocomplete="current-password" required placeholder="••••••••">
+        </div>
+        <button id="email-submit-btn" class="btn btn-primary" style="width:100%" type="submit">Sign In</button>
+        <div style="margin-top:10px;text-align:center">
+          <button id="reset-password-btn" class="btn btn-secondary" style="width:100%;min-height:38px" type="button">Forgot Password?</button>
+        </div>
+      </form>
+
+      <form id="otp-login-form" class="hidden">
+        <div class="field">
+          <label for="otp-phone">Verified Phone Number</label>
+          <input id="otp-phone" class="input" type="tel" autocomplete="tel" required placeholder="+9198XXXXXXXX">
+        </div>
+        <button id="send-otp-btn" class="btn btn-secondary" style="width:100%;margin-bottom:12px" type="button">Send OTP</button>
+        <div id="otp-code-wrap" class="field hidden">
+          <label for="otp-code">Enter 6-Digit OTP</label>
+          <input id="otp-code" class="input" type="text" inputmode="numeric" maxlength="6" placeholder="123456">
+        </div>
+        <button id="verify-otp-btn" class="btn btn-primary hidden" style="width:100%" type="submit">Verify & Sign In</button>
+      </form>
+    </section>
+  </main>
+
+  <script type="module">
+    import { registerServiceWorker, escapeHtml } from '/src/js/common.js';
+    import { signInWithEmail, sendPhoneOtp, verifyPhoneOtp, requestPasswordReset, fetchMyProfile } from '/src/js/auth.js';
+    import { redirectIfAuthenticated } from '/src/js/router.js';
+    import { getDashboardPath } from '/src/js/permissions.js';
+    import { isSupabaseConfigured } from '/src/js/supabase.js';
+
+    registerServiceWorker();
+
+    const feedbackEl = document.getElementById('auth-feedback');
+    const emailForm = document.getElementById('email-login-form');
+    const otpForm = document.getElementById('otp-login-form');
+    const tabEmail = document.getElementById('tab-email');
+    const tabOtp = document.getElementById('tab-otp');
+
+    function showFeedback(type, message) {
+      feedbackEl.className = `alert alert-${type}`;
+      feedbackEl.innerHTML = escapeHtml(message);
+    }
+
+    if (!isSupabaseConfigured()) {
+      showFeedback('warning', 'Configure src/js/config.js with your Supabase URL and anon key before signing in.');
+    } else {
+      redirectIfAuthenticated();
+    }
+
+    tabEmail.addEventListener('click', () => {
+      tabEmail.classList.add('active');
+      tabOtp.classList.remove('active');
+      emailForm.classList.remove('hidden');
+      otpForm.classList.add('hidden');
+    });
+
+    tabOtp.addEventListener('click', () => {
+      tabOtp.classList.add('active');
+      tabEmail.classList.remove('active');
+      otpForm.classList.remove('hidden');
+      emailForm.classList.add('hidden');
+    });
+
+    async function routeAfterAuth(userId) {
+      const profile = await fetchMyProfile(userId);
+      if (profile.account_status && profile.account_status !== 'active') {
+        showFeedback('warning', `Account status is "${profile.account_status}". Contact the Principal.`);
+        return;
+      }
+      window.location.replace(getDashboardPath(profile.role));
+    }
+
+    emailForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('email-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+      try {
+        const email = document.getElementById('login-email').value;
+        const password = document.getElementById('login-password').value;
+        const { user } = await signInWithEmail(email, password);
+        await routeAfterAuth(user.id);
+      } catch (err) {
+        showFeedback('error', err.message || 'Login failed. Please check credentials.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
+      }
+    });
+
+    document.getElementById('reset-password-btn').addEventListener('click', async () => {
+      const email = document.getElementById('login-email').value;
+      if (!email) {
+        showFeedback('warning', 'Enter your email address first to reset password.');
+        return;
+      }
+      try {
+        await requestPasswordReset(email);
+        showFeedback('success', 'Password reset instructions sent if the account exists.');
+      } catch (err) {
+        showFeedback('error', err.message || 'Could not send reset email.');
+      }
+    });
+
+    document.getElementById('send-otp-btn').addEventListener('click', async () => {
+      const phone = document.getElementById('otp-phone').value;
+      if (!phone) {
+        showFeedback('warning', 'Enter a verified phone number with country code.');
+        return;
+      }
+      try {
+        await sendPhoneOtp(phone);
+        document.getElementById('otp-code-wrap').classList.remove('hidden');
+        document.getElementById('verify-otp-btn').classList.remove('hidden');
+        showFeedback('success', 'OTP sent. Enter the 6-digit code to sign in.');
+      } catch (err) {
+        showFeedback('error', err.message || 'Could not send OTP.');
+      }
+    });
+
+    otpForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const phone = document.getElementById('otp-phone').value;
+      const token = document.getElementById('otp-code').value;
+      try {
+        const { user } = await verifyPhoneOtp(phone, token);
+        await routeAfterAuth(user.id);
+      } catch (err) {
+        showFeedback('error', err.message || 'OTP verification failed.');
+      }
+    });
+  </script>
+</body>
+</html>
