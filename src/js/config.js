@@ -4,8 +4,8 @@ export const APP_CONFIG = {
   logoPath: '/assets/school-logo.png',
   // Replace with your real Supabase project URL and public anon/publishable key only.
   // Never put service_role or secret keys here.
-  supabaseUrl: 'https://YOUR_PROJECT_REF.supabase.co',
-  supabaseAnonKey: 'YOUR_SUPABASE_ANON_KEY',
+  supabaseUrl: 'https://itcszfqwlrjqbczncjic.supabase.co',
+  supabaseAnonKey: 'sb_publishable_BfAKYiT2NFvvKhILx5Dwlw_IdZKyJ2y',
   roleRoutes: {
     director: '/director.html',
     principal: '/principal.html',
